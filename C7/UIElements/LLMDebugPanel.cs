@@ -91,7 +91,7 @@ public partial class LLMDebugPanel : Control {
         _content.AddChild(_actionsLabel);
 
         // Start hidden
-        Visible = LLMDebugState.Instance.ShowPanel;
+        Visible = true; // Start visible for debugging
     }
 
     private void AddSeparator() {
@@ -160,7 +160,7 @@ public partial class LLMDebugPanel : Control {
 
     private void TogglePanel() {
         LLMDebugState.Instance.TogglePanel();
-        Visible = LLMDebugState.Instance.ShowPanel;
+        Visible = true; // Start visible for debugging
         log.Debug("LLM Debug Panel: {State}", Visible ? "Shown" : "Hidden");
     }
 
