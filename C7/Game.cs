@@ -96,6 +96,9 @@ public partial class Game : Node {
 
 		try {
 			await LoadGame();
+			// Add LLM Debug Panel
+			var llmDebugPanel = new LLMDebugPanel();
+			AddChild(llmDebugPanel);
 		} catch (Exception ex) {
 			errorOnLoad = true;
 			string message = ex.Message;
