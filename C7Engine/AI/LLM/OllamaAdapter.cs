@@ -19,7 +19,7 @@ namespace C7Engine.AI.LLM {
 
         public OllamaAdapter(
             string baseUrl = "http://localhost:11434",
-            string model = "qwen3-coder-30b",
+            string model = "qwen3:8b",
             int timeoutSeconds = 60
         ) {
             _baseUrl = baseUrl;

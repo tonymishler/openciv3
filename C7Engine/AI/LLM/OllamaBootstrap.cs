@@ -16,7 +16,7 @@ namespace C7Engine.AI.LLM {
         };
         
         private const string DEFAULT_URL = "http://localhost:11434";
-        private const string DEFAULT_MODEL = "qwen3-coder-30b";
+        private const string DEFAULT_MODEL = "qwen3:8b";
 
         /// <summary>
         /// Ensure Ollama is running and the model is available.

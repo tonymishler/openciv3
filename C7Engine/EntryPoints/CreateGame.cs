@@ -15,7 +15,7 @@ public class CreateGameParams {
     public string DefaultBicPath;
     public bool EnableLLMAI = false;
     public string LLMPersonality = "balanced";
-    public string LLMModel = "qwen3-coder-30b";
+    public string LLMModel = "qwen3:8b";
 
     public Func<string, string> GetPediaIconsPath = s => s;
 
