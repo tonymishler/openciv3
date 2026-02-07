@@ -3,12 +3,15 @@ using System.Linq;
 using System.Threading.Tasks;
 using C7GameData;
 using C7GameData.Save;
+using C7Engine.AI.LLM;
 
 namespace C7Engine;
 
 public class CreateGameParams {
 	public string LuaRulesDir;
 	public string DefaultBicPath;
+	public bool EnableLLMAI = false;
+	public string LLMPersonality = "balanced";
 
 	public Func<string, string> GetPediaIconsPath = s => s;
 
@@ -40,6 +43,11 @@ public class CreateGame {
 			true => gameData.players.Find(p => p.isHuman),
 			false => throw new Exception($"The provided save does not contain a human player"),
 		};
+
+		// Enable LLM AI if configured
+		if (options.EnableLLMAI) {
+			LLMPlayerAI.EnableForAllAI(options.LLMPersonality);
+		}
 
 		EngineStorage.uiControllerID = humanPlayer.id;
 		TurnHandling.OnBeginTurn(); // Call for the first turn

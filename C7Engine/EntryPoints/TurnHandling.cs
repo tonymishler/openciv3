@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using C7Engine.AI;
+using C7Engine.AI.LLM;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Linq;
@@ -96,7 +97,7 @@ namespace C7Engine {
 					await new BarbarianAI().PlayTurn(player, gameData);
 					player.hasPlayedThisTurn = true;
 				} else if (!player.isHuman) {
-					await PlayerAI.PlayTurn(player, GameData.rng, gameData.techs);
+					await LLMPlayerAI.PlayTurn(player, GameData.rng, gameData.techs);
 					player.hasPlayedThisTurn = true;
 				} else if (player.id != EngineStorage.uiControllerID) {
 					player.hasPlayedThisTurn = true;
