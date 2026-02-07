@@ -116,8 +116,9 @@ public partial class Game : Node {
 
 		CreateGameParams options = new(GamePaths.LuaRulesDir, GamePaths.DefaultBicPath)
 			{
+			EnableLLMAI = true,
+			LLMPersonality = "balanced",
 			GetPediaIconsPath = (scenarioSearchPath) => {
-				// When the game loading logic tries to load the PediaIcons file, set the
 				// scenario search path and then use our Civ3MediaPath searching logic to
 				// find the correct version of the file.
 				//
