@@ -26,11 +26,11 @@ namespace C7Engine {
 			}
 			Stopwatch stopwatch = new Stopwatch();
 			stopwatch.Start();
-			log.Information("-> Begin " + player.civilization.cityNames[0] + " turn");
+			System.Console.WriteLine("-> Begin " + player.civilization.cityNames[0] + " turn");
 
 			// TODO: Before we call this method to automatically end obsolete deals, we could make this more versatile.
 			// For example unless we have a good reason, as a human, receiving luxuries, gpt,
-			// or having an active RoP, doesn't hurt us.
+			// or having an active RoP, doesn't hurt us. 
 			PlayerRelationship.CheckForObsoleteDeals(player, EngineStorage.gameData.players, EngineStorage.gameData.turn);
 
 			MaybeDoPriorityReevaluation(player);
@@ -38,17 +38,21 @@ namespace C7Engine {
 
 			// Roughly every 4 turns, see if there are trades to be made.
 			if (GameData.rng.Next(100) < 25) {
+				System.Console.WriteLine("-> attempt trading");
 				await AttemptTrading(player);
+				System.Console.WriteLine("-> done attempt trading");
 			}
 
+			System.Console.WriteLine("-> do unit actions");
 			await DoUnitActions(player);
+			System.Console.WriteLine("-> done do unit actions");
 
 			// Before ending the turn, adjust our sliders. We do this after unit
 			// moves so that any worker moves that finished during the unit moves
 			// will be usable (like if a luxury got hooked up).
 			AdjustSliders(player);
 
-			log.Information("-> End " + player.civilization.cityNames[0] + $" turn {stopwatch.ElapsedMilliseconds} milliseconds");
+			System.Console.WriteLine("-> End " + player.civilization.cityNames[0] + $" turn {stopwatch.ElapsedMilliseconds} milliseconds");
 		}
 
 		private static void MaybeDoPriorityReevaluation(Player player) {
@@ -130,7 +134,9 @@ namespace C7Engine {
 
 					// If the unit is still the process of doing its plan, allow
 					// it to continue next turn.
+					System.Console.WriteLine($"Playing turn of {unit}");
 					UnitAI.Result result = await unit.currentAI.PlayTurn(player, unit);
+					System.Console.WriteLine($"done Playing turn of {unit}");
 					if (result == UnitAI.Result.InProgress) {
 						break;
 					}
@@ -367,8 +373,10 @@ namespace C7Engine {
 				}
 
 				if (them.isHuman) {
+					System.Console.WriteLine("-> show trade offer");
 					new MsgShowTradeOffer(us, them, weWant, weGive).send();
 					await EngineStorage.WaitForMessageToEngine<MsgDiplomacyCompleted>();
+					System.Console.WriteLine("-> done show trade offer");
 				} else {
 					us.ExecuteDeal(gD, them, weWant, weGive);
 				}

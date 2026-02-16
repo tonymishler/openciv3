@@ -169,7 +169,12 @@ public class SaveTests : IClassFixture<SaveGameFixture> {
 				switch (msg) {
 					case MsgStartTurn mST:
 						return;
+					case MsgWarDeclaration mWD:
+						continue;
+					case MsgShowTemporaryPopup mSTP:
+						continue;
 					default:
+						throw new Exception($"{msg}");
 						continue;
 				}
 			}

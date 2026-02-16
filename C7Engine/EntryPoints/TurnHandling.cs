@@ -81,10 +81,12 @@ namespace C7Engine {
 		private static async Task<bool> PlayPlayerTurns(GameData gameData, bool firstTurn) {
 			foreach (Player player in gameData.players) {
 				if (player.hasPlayedThisTurn || player.defeated) {
+					System.Console.WriteLine($"Skipping {player}, {player.hasPlayedThisTurn}, {player.defeated}");
 					continue;
 				}
 
 				if (firstTurn && player.SitsOutFirstTurn()) {
+					System.Console.WriteLine($"skipping first turn of {player}");
 					continue;
 				}
 
@@ -92,16 +94,25 @@ namespace C7Engine {
 					//Call the barbarian AI
 					//TODO: The AIs should be stored somewhere on the game state as some of them will store state (plans,
 					//strategy, etc.) For now, we only have a random AI, so that will be in a future commit
+					System.Console.WriteLine("awaiting barbarians");
 					await new BarbarianAI().PlayTurn(player, gameData);
 					player.hasPlayedThisTurn = true;
+					System.Console.WriteLine("done awaiting barbarians");
 				} else if (!player.isHuman) {
+					System.Console.WriteLine($"awaiting {player}");
+
 					await PlayerAI.PlayTurn(player, GameData.rng, gameData.techs);
 					player.hasPlayedThisTurn = true;
+					System.Console.WriteLine($"done awaiting {player}");
+
 				} else if (player.id != EngineStorage.uiControllerID) {
 					player.hasPlayedThisTurn = true;
 				}
+
 				//Human player check.  Let the human see what's going on even if they are in observer mode.
 				if (player.id == EngineStorage.uiControllerID) {
+					System.Console.WriteLine("sending start turn message");
+
 					new MsgStartTurn().send();
 					return true;
 				}
