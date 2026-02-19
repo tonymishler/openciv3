@@ -87,7 +87,6 @@ Respond with ONLY valid JSON in this exact format (no other text):
 Priority types: EXPANSION, MILITARY, RESEARCH, ECONOMY, DEFENSE, DIPLOMACY, CULTURE
 Weights should be 0-100 indicating importance.
 Keep response under 500 tokens.
-IMPORTANT: Respond for THIS TURN ONLY. Do not simulate future turns or continue the conversation.
 ";
         }
 

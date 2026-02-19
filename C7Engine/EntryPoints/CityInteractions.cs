@@ -1,5 +1,6 @@
 using System.Linq;
 using C7Engine.AI;
+using C7Engine.AI.LLM;
 
 namespace C7Engine {
 	using System;
@@ -41,6 +42,13 @@ namespace C7Engine {
 			// Redo corruption calculations after a city is created, since it
 			// may change rank corruption values.
 			owner.DoCorruptionCalculations(gameData);
+			
+			// Record event for narration
+			TurnHandling.RecordEvent(
+				TurnEventType.CityFounded,
+				owner.civilization?.name ?? "Unknown",
+				name
+			);
 
 			return newCity;
 		}

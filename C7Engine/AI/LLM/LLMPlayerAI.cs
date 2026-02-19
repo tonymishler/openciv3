@@ -32,6 +32,24 @@ namespace C7Engine.AI.LLM {
         /// <summary>
         /// Play a turn for the given player using LLM guidance.
         /// </summary>
+        /// <summary>
+        /// Pre-fetch LLM decisions for multiple players in parallel.
+        /// Call this before processing AI turns to warm up the cache.
+        /// </summary>
+        public static async Task PrefetchDecisions(IEnumerable<Player> players, int currentTurn) {
+            var tasks = new List<Task>();
+            foreach (var player in players) {
+                if (!IsLLMEnabled(player) || player.isHuman || player.isBarbarians) continue;
+                var llmAI = GetOrCreateLLMAI(player);
+                tasks.Add(llmAI.GetStrategicDecision(player, currentTurn));
+            }
+            if (tasks.Count > 0) {
+                log.Information("Prefetching {Count} LLM decisions in parallel...", tasks.Count);
+                await Task.WhenAll(tasks);
+                log.Information("Prefetch complete");
+            }
+        }
+
         public static async Task PlayTurn(Player player, Random rng, List<Tech> techs) {
             // Check if LLM AI is enabled for this player
             if (!IsLLMEnabled(player)) {
@@ -67,7 +85,7 @@ namespace C7Engine.AI.LLM {
             log.Information("-> End LLM AI turn for {Civ}", civName);
         }
 
-        private async Task<StrategicDecision> GetStrategicDecision(Player player, int currentTurn) {
+        internal async Task<StrategicDecision> GetStrategicDecision(Player player, int currentTurn) {
             // Use cached decision if still valid
             if (_cachedDecision != null && 
                 currentTurn - _lastDecisionTurn < DECISION_CACHE_TURNS) {

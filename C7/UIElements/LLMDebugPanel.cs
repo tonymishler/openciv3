@@ -25,14 +25,14 @@ public partial class LLMDebugPanel : Control {
     private float _updateTimer = 0;
 
     public override void _Ready() {
-        // Position in top-right corner
-        SetAnchorsPreset(LayoutPreset.TopRight);
-        Position = new Vector2(-PANEL_WIDTH - 10, 10);
+        // Size this control to match panel
         Size = new Vector2(PANEL_WIDTH, PANEL_HEIGHT);
+        MouseFilter = MouseFilterEnum.Stop;  // Capture mouse events
         
         // Create semi-transparent background panel
         _panel = new Panel();
         _panel.Size = new Vector2(PANEL_WIDTH, PANEL_HEIGHT);
+        _panel.MouseFilter = MouseFilterEnum.Stop;  // Capture mouse events
         
         // Semi-transparent dark theme
         var style = new StyleBoxFlat();
@@ -47,11 +47,16 @@ public partial class LLMDebugPanel : Control {
         _scrollContainer = new ScrollContainer();
         _scrollContainer.Position = new Vector2(10, 10);
         _scrollContainer.Size = new Vector2(PANEL_WIDTH - 20, PANEL_HEIGHT - 20);
+        _scrollContainer.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
+        _scrollContainer.VerticalScrollMode = ScrollContainer.ScrollMode.Auto;
+        _scrollContainer.MouseFilter = MouseFilterEnum.Stop;
         _panel.AddChild(_scrollContainer);
 
         // Vertical layout for content
         _content = new VBoxContainer();
         _content.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _content.SizeFlagsVertical = SizeFlags.ExpandFill;
+        _content.CustomMinimumSize = new Vector2(PANEL_WIDTH - 40, 0);
         _scrollContainer.AddChild(_content);
 
         // Header
@@ -91,7 +96,7 @@ public partial class LLMDebugPanel : Control {
         _content.AddChild(_actionsLabel);
 
         // Start hidden
-        Visible = true; // Start visible for debugging
+        Visible = LLMDebugState.Instance.ShowPanel;
     }
 
     private void AddSeparator() {
@@ -113,7 +118,9 @@ public partial class LLMDebugPanel : Control {
         label.BbcodeEnabled = true;
         label.FitContent = true;
         label.CustomMinimumSize = new Vector2(PANEL_WIDTH - 40, minHeight);
-        label.ScrollActive = false;
+        label.ScrollActive = false;  // Let parent ScrollContainer handle scrolling
+        label.MouseFilter = MouseFilterEnum.Pass;  // Pass mouse events to scroll container
+        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         label.AddThemeColorOverride("default_color", new Color(0.9f, 0.9f, 0.9f));
         label.AddThemeFontSizeOverride("normal_font_size", 11);
         return label;
@@ -147,10 +154,32 @@ public partial class LLMDebugPanel : Control {
 
         // Update content periodically
         if (Visible) {
+            // Keep panel in top-right corner
+            var viewportSize = GetViewportRect().Size;
+            Position = new Vector2(viewportSize.X - PANEL_WIDTH - 10, 10);
+            
             _updateTimer += (float)delta;
             if (_updateTimer >= UPDATE_INTERVAL) {
                 _updateTimer = 0;
                 UpdateContent();
+            }
+        }
+    }
+
+    public override void _Input(InputEvent @event) {
+        if (!Visible) return;
+        
+        // Ctrl+Scroll to scroll the debug panel
+        if (@event is InputEventMouseButton mouseButton && 
+            Input.IsKeyPressed(Key.Ctrl)) {
+            
+            if (mouseButton.ButtonIndex == MouseButton.WheelUp) {
+                _scrollContainer.ScrollVertical -= 50;
+                GetViewport().SetInputAsHandled();
+            }
+            else if (mouseButton.ButtonIndex == MouseButton.WheelDown) {
+                _scrollContainer.ScrollVertical += 50;
+                GetViewport().SetInputAsHandled();
             }
         }
     }
@@ -160,7 +189,7 @@ public partial class LLMDebugPanel : Control {
 
     private void TogglePanel() {
         LLMDebugState.Instance.TogglePanel();
-        Visible = true; // Start visible for debugging
+        Visible = LLMDebugState.Instance.ShowPanel;
         log.Debug("LLM Debug Panel: {State}", Visible ? "Shown" : "Hidden");
     }
 

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using C7Engine.AI;
 using C7Engine.AI.LLM;
+using C7Engine.AI.LLM;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Linq;
@@ -13,6 +14,21 @@ namespace C7Engine {
 
 	public class TurnHandling {
 		private static ILogger log = Log.ForContext<TurnHandling>();
+		
+		// Track events during AI turns for narration
+		private static List<TurnEvent> _turnEvents = new();
+		
+		/// <summary>
+		/// Record an event that occurred during the turn (for narration).
+		/// </summary>
+		public static void RecordEvent(TurnEventType type, string civilization, string details) {
+			_turnEvents.Add(new TurnEvent {
+				Type = type,
+				Civilization = civilization,
+				Details = details,
+				Turn = GetTurnNumber()
+			});
+		}
 
 		internal static void OnBeginTurn() {
 			GameData gameData = EngineStorage.gameData;
@@ -81,6 +97,11 @@ namespace C7Engine {
 		/// <param name="firstTurn"></param>
 		/// <returns>true when it is time for the human to take control again</returns>
 		private static async Task<bool> PlayPlayerTurns(GameData gameData, bool firstTurn) {
+
+			// Prefetch LLM decisions in parallel for faster turn processing
+			var aiPlayers = gameData.players.Where(p => !p.isHuman && !p.isBarbarians && !p.hasPlayedThisTurn && !p.defeated);
+			await LLMPlayerAI.PrefetchDecisions(aiPlayers, gameData.turn);
+
 			foreach (Player player in gameData.players) {
 				if (player.hasPlayedThisTurn || player.defeated) {
 					continue;
@@ -104,6 +125,25 @@ namespace C7Engine {
 				}
 				//Human player check.  Let the human see what's going on even if they are in observer mode.
 				if (player.id == EngineStorage.uiControllerID) {
+					// Generate narration of what happened during AI turns
+					log.Information("Turn events count: {Count}", _turnEvents.Count);
+						if (NarrationManager.Instance.Enabled) {
+						try {
+							var humanCiv = player.civilization?.name ?? "";
+							var visibleEvents = _turnEvents.Where(e => 
+								e.Type == C7Engine.AI.LLM.TurnEventType.CityFounded ||
+								e.Civilization == humanCiv || 
+								e.Type == C7Engine.AI.LLM.TurnEventType.Combat ||
+								e.Type == C7Engine.AI.LLM.TurnEventType.DiplomaticContact
+							).ToList();
+							
+								await NarrationManager.Instance.GenerateTurnSynopsis(GetTurnNumber(), visibleEvents);
+						} catch (Exception ex) {
+							log.Warning(ex, "Narration generation failed");
+						}
+						_turnEvents.Clear();
+					}
+					
 					new MsgStartTurn().send();
 					return true;
 				}

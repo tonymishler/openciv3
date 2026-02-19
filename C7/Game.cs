@@ -5,6 +5,7 @@ using C7Engine;
 using C7GameData;
 using Serilog;
 using C7Engine.Pathing;
+using C7Engine.AI.LLM;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -81,6 +82,8 @@ public partial class Game : Node {
 	public AnimationController animationController;
 	[Export]
 	public UnitSelector unitSelector;
+	// Narration audio player
+	private AudioStreamPlayer narrationPlayer;
 
 	bool errorOnLoad = false;
 
@@ -149,6 +152,16 @@ public partial class Game : Node {
 		}
 
 		Global.ResetLoadGameFields();
+		// Set up narration audio player
+		narrationPlayer = new AudioStreamPlayer();
+		AddChild(narrationPlayer);
+		NarrationManager.Instance.NarrationReady += OnNarrationReady;
+
+		// Check for any audio generated before we subscribed (e.g., welcome message)
+		if (NarrationManager.Instance.HasPendingAudio) {
+			var path = NarrationManager.Instance.DequeueAudio();
+			if (path != null) OnNarrationReady(null, path);
+		}
 
 		InitializeMapView();
 
@@ -159,6 +172,28 @@ public partial class Game : Node {
 		log.Information("Game scene load time: " + Convert.ToInt32(stopwatchElapsed.TotalMilliseconds) + " ms");
 
 		EmitSignal(SignalName.GameInitialized);
+	}
+
+	private void OnNarrationReady(object sender, string audioPath) {
+		log.Information("Playing narration: {Path}", audioPath);
+		try {
+			var audioFile = FileAccess.Open(audioPath, FileAccess.ModeFlags.Read);
+			if (audioFile == null) {
+				log.Warning("Failed to open audio file: {Path}", audioPath);
+				return;
+			}
+			var wavData = audioFile.GetBuffer((long)audioFile.GetLength());
+			audioFile.Close();
+			var audioStream = new AudioStreamWav();
+			audioStream.Data = wavData;
+			audioStream.Format = AudioStreamWav.FormatEnum.Format16Bits;
+			audioStream.Stereo = false;
+			audioStream.MixRate = 24000;
+			narrationPlayer.Stream = audioStream;
+			narrationPlayer.Play();
+		} catch (Exception ex) {
+			log.Error(ex, "Failed to play narration");
+		}
 	}
 
 	private void InitializeMapView() {

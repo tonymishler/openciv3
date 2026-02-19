@@ -385,6 +385,21 @@ namespace C7GameData {
 			if (result.DefenderWon())
 				defender.facingDirection = defenderOriginalDirection;
 
+			// Record combat event for narration
+			string combatDetails = result switch {
+				CombatResult.AttackerKilled => $"{attacker.owner?.civilization?.name ?? "Unknown"}'s {attacker.unitType.name} was defeated by {defender.owner?.civilization?.name ?? "Unknown"}'s {defender.unitType.name}",
+				CombatResult.DefenderKilled => $"{attacker.owner?.civilization?.name ?? "Unknown"}'s {attacker.unitType.name} defeated {defender.owner?.civilization?.name ?? "Unknown"}'s {defender.unitType.name}",
+				CombatResult.AttackerRetreated => $"{attacker.owner?.civilization?.name ?? "Unknown"}'s {attacker.unitType.name} retreated from {defender.unitType.name}",
+				CombatResult.DefenderRetreated => $"{defender.owner?.civilization?.name ?? "Unknown"}'s {defender.unitType.name} retreated from {attacker.unitType.name}",
+				_ => null
+			};
+			if (combatDetails != null) {
+				C7Engine.TurnHandling.RecordEvent(
+					C7Engine.AI.LLM.TurnEventType.Combat,
+					attacker.owner?.civilization?.name ?? "Unknown",
+					combatDetails
+				);
+			}
 			return result;
 		}
 

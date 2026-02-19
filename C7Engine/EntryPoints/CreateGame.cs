@@ -55,6 +55,10 @@ public class CreateGame {
             if (bootstrapResult.Success) {
                 LLMPlayerAI.EnableForAllAI(options.LLMPersonality);
                 log.Information("LLM AI ready with personality: {Personality}", options.LLMPersonality);
+                // Initialize narration system
+                await NarrationManager.Instance.Initialize();
+                // Test narration on startup
+                await NarrationManager.Instance.NarrateSimple("Greetings, my liege. The game has begun.");
             } else {
                 log.Error("LLM AI bootstrap failed: {Error}", bootstrapResult.Error);
                 log.Warning("Falling back to standard AI.");
